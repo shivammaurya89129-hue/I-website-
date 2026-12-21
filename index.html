@@ -1,0 +1,474 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>आचार्य आयरन मौर्य - लाइव वीडियो क्लासरूम</title>
+    <meta name="theme-color" content="#090d16">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="आचार्य आयरन मौर्य">
+    <link rel="manifest" id="pwaManifest">
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; }
+        body { background: #090d16; color: white; height: 100dvh; width: 100vw; display: flex; flex-direction: column; overflow: hidden; }
+        
+        /* विज्ञापन लगाने के लिए ऊपर और नीचे की खाली जगहें */
+        .ad-slot { background: #1e293b; text-align: center; padding: 4px; min-height: 46px; display: flex; align-items: center; justify-content: center; border-bottom: 1px solid #334155; z-index: 20; flex-shrink: 0; width: 100%; }
+        .ad-slot-bottom { background: #1e293b; text-align: center; padding: 4px; min-height: 46px; display: flex; align-items: center; justify-content: center; border-top: 1px solid #334155; z-index: 20; flex-shrink: 0; width: 100%; }
+        
+        .call-screen { flex: 1; display: flex; flex-direction: row; padding: 10px; gap: 10px; position: relative; overflow: hidden; }
+        
+        @media (max-width: 768px) {
+            .call-screen { flex-direction: column; }
+            .teacher-video { min-height: 38% !important; flex: none !important; }
+            .teacher-svg { width: 120px !important; height: 170px !important; }
+            .smart-board { flex: 1 !important; padding: 12px !important; }
+            .board-content { font-size: 18px !important; }
+            .student-cam { width: 85px !important; height: 110px !important; top: 8px !important; left: 8px !important; }
+        }
+
+        /* बायां हिस्सा: पूरे शरीर वाले आचार्य आयरन मौर्य */
+        .teacher-video { flex: 1; background: linear-gradient(180deg, #1e3a8a 0%, #0f172a 100%); border-radius: 16px; display: flex; flex-direction: column; align-items: center; justify-content: flex-end; position: relative; border: 2px solid #3b82f6; overflow: hidden; padding-bottom: 8px; }
+        .teacher-svg { width: 180px; height: 260px; transition: transform 0.3s; }
+        
+        .speaking #mouth { animation: talk 0.25s infinite alternate; transform-origin: center; }
+        @keyframes talk { 0% { transform: scaleY(0.3); } 100% { transform: scaleY(1.3); } }
+
+        .speaking #rightArm { animation: writeBoard 0.7s infinite alternate ease-in-out; transform-origin: 165px 140px; }
+        @keyframes writeBoard { 0% { transform: rotate(0deg); } 50% { transform: rotate(-18deg); } 100% { transform: rotate(-6deg); } }
+
+        .checking-copy #teacherHead { transform: translateY(4px) rotate(4deg); transform-origin: 120px 70px; }
+        .scolding { border-color: #ef4444 !important; box-shadow: inset 0 0 40px rgba(239, 68, 68, 0.5); }
+        .status-badge { background: rgba(0,0,0,0.75); padding: 5px 14px; border-radius: 20px; font-size: 13px; color: #4ade80; z-index: 5; margin-top: 4px; text-align: center; }
+
+        /* दायां हिस्सा: हरा ब्लैकबोर्ड */
+        .smart-board { flex: 1.5; background: #14532d; border: 8px solid #78350f; border-radius: 16px; padding: 18px; display: flex; flex-direction: column; justify-content: space-between; overflow-y: auto; box-shadow: inset 0 0 30px rgba(0,0,0,0.5); }
+        .board-content { font-size: 21px; line-height: 1.6; color: #f0fdf4; flex: 1; }
+        .cursor { display: inline-block; width: 10px; height: 20px; background: #fde047; animation: blink 0.6s infinite; vertical-align: middle; }
+        @keyframes blink { 50% { opacity: 0; } }
+
+        .live-caption { background: rgba(0,0,0,0.45); padding: 8px 12px; border-radius: 10px; font-size: 14px; color: #fde047; margin-top: 8px; }
+
+        /* छात्र का हरदम चालू रहने वाला कैमरा */
+        .student-cam { position: absolute; top: 15px; left: 15px; width: 115px; height: 145px; background: #000; border-radius: 12px; border: 2px solid #22c55e; overflow: hidden; z-index: 10; }
+        video { width: 100%; height: 100%; object-fit: cover; }
+        canvas { display: none; }
+
+        #tapToJoin { position: fixed; inset: 0; background: rgba(9, 13, 22, 0.96); z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; text-align: center; cursor: pointer; padding: 20px; }
+    </style>
+</head>
+<body>
+
+<div id="tapToJoin" onclick="joinVideoCall()">
+    <div style="font-size: 75px; margin-bottom: 15px;">📞</div>
+    <h1 style="color: #60a5fa; margin-bottom: 10px; font-size: 24px;">आचार्य आयरन मौर्य वीडियो कॉल कर रहे हैं...</h1>
+    <p style="font-size: 17px; color: #cbd5e1; max-width: 420px;">क्लास शुरू करने के लिए यहाँ टच करें<br>(पढ़ाई, कॉपी चेकिंग और कैमरा सब अपने आप चालू हो जाएगा)</p>
+    
+    <button id="installAppBtn" onclick="installAsApp(event)" style="display:none; margin-top:22px; padding:12px 24px; background:#22c55e; color:#052e16; font-size:16px; font-weight:bold; border:none; border-radius:25px; cursor:pointer; box-shadow: 0 4px 15px rgba(34,197,94,0.4);">
+        📲 ऐप की तरह होम स्क्रीन पर लगाएं
+    </button>
+</div>
+
+<!-- विज्ञापन की जगह 1 (ऊपर का बैनर) -->
+<div class="ad-slot" id="topAdSlot">
+    <!-- यहाँ अपना पहला विज्ञापन कोड पेस्ट करें -->
+</div>
+
+<div class="call-screen">
+    <div class="teacher-video" id="teacherBox">
+        <svg class="teacher-svg" id="teacherSvg" viewBox="0 0 240 360">
+            <ellipse cx="120" cy="348" rx="65" ry="8" fill="rgba(0,0,0,0.45)"/>
+            <rect x="92" y="235" width="22" height="95" rx="6" fill="#0f172a"/>
+            <rect x="126" y="235" width="22" height="95" rx="6" fill="#0f172a"/>
+            <path d="M85 330 Q95 322 114 330 L114 342 L82 342 Z" fill="#334155"/>
+            <path d="M126 330 Q145 322 155 330 L158 342 L126 342 Z" fill="#334155"/>
+            <path d="M75 130 L165 130 L175 240 L65 240 Z" fill="#1e293b" stroke="#38bdf8" stroke-width="2"/>
+            <polygon points="106,130 134,130 120,175" fill="#f8fafc"/>
+            <polygon points="116,133 124,133 122,195 118,195" fill="#ef4444"/>
+            <path d="M75 138 Q55 185 72 225" fill="none" stroke="#1e293b" stroke-width="18" stroke-linecap="round"/>
+            <circle cx="72" cy="230" r="9" fill="#f1c27d"/>
+            <g id="teacherHead">
+                <rect x="110" y="105" width="20" height="28" rx="8" fill="#f1c27d"/>
+                <ellipse cx="120" cy="68" rx="34" ry="42" fill="#f1c27d"/>
+                <path d="M86 58 C84 20, 156 20, 154 58 C148 35, 92 35, 86 58 Z" fill="#1e293b"/>
+                <rect x="94" y="55" width="21" height="14" rx="3" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+                <rect x="125" y="55" width="21" height="14" rx="3" fill="none" stroke="#0f172a" stroke-width="2.5"/>
+                <line x1="115" y1="62" x2="125" y2="62" stroke="#0f172a" stroke-width="2.5"/>
+                <circle cx="104" cy="62" r="3" fill="#0f172a"/>
+                <circle cx="135" cy="62" r="3" fill="#0f172a"/>
+                <line id="leftBrow" x1="95" y1="50" x2="113" y2="50" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                <line id="rightBrow" x1="127" y1="50" x2="145" y2="50" stroke="#0f172a" stroke-width="3" stroke-linecap="round"/>
+                <ellipse id="mouth" cx="120" cy="90" rx="10" ry="5" fill="#991b1b"/>
+            </g>
+            <g id="rightArm">
+                <path d="M165 140 Q205 115 215 75" fill="none" stroke="#1e293b" stroke-width="18" stroke-linecap="round"/>
+                <circle cx="216" cy="70" r="9" fill="#f1c27d"/>
+                <line x1="216" y1="70" x2="232" y2="55" stroke="#fde047" stroke-width="4" stroke-linecap="round"/>
+            </g>
+        </svg>
+        <h2 style="font-size: 18px;">आचार्य आयरन मौर्य</h2>
+        <div class="status-badge" id="statusText">📡 जुड़ रहे हैं...</div>
+    </div>
+
+    <div class="smart-board">
+        <div class="board-content" id="boardText"></div>
+        <div class="live-caption" id="heardText">आपकी आवाज़ यहाँ सुनाई देगी...</div>
+    </div>
+
+    <div class="student-cam" id="camBox">
+        <video id="localVideo" autoplay muted playsinline></video>
+    </div>
+    <canvas id="captureCanvas" width="480" height="360"></canvas>
+</div>
+
+<!-- विज्ञापन की जगह 2 (नीचे का बैनर) -->
+<div class="ad-slot-bottom" id="bottomAdSlot">
+    <!-- यहाँ अपना दूसरा विज्ञापन कोड या किताबों का लिंक पेस्ट करें -->
+</div>
+
+<script>
+    const statusText = document.getElementById("statusText");
+    const boardText = document.getElementById("boardText");
+    const heardText = document.getElementById("heardText");
+    const teacherSvg = document.getElementById("teacherSvg");
+    const teacherBox = document.getElementById("teacherBox");
+    const video = document.getElementById("localVideo");
+    const canvas = document.getElementById("captureCanvas");
+    const camBox = document.getElementById("camBox");
+
+    let isSpeaking = false;
+    let chatHistory = [];
+    let typingTimer = null;
+    let studentName = "बेटा";
+    let hasPermissionToLeave = false;
+    let activeCameraStream = null;
+    let wakeLockObj = null;
+    let lastFrameData = null;
+    let recognition = null;
+
+    // ऐप इंस्टॉल (PWA) के लिए मेनिफेस्ट और बटन सेटअप
+    const manifestData = {
+        name: "आचार्य आयरन मौर्य - AI क्लासरूम",
+        short_name: "आचार्य मौर्य",
+        start_url: window.location.href,
+        display: "standalone",
+        background_color: "#090d16",
+        theme_color: "#1e3a8a",
+        icons: [{
+            src: "data:image/svg+xml;utf8,<svg xmlns='http://w3.org' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%231e3a8a'/><text x='50' y='68' font-size='55' text-anchor='middle'>👨‍🏫</text></svg>",
+            sizes: "192x192",
+            type: "image/svg+xml"
+        }]
+    };
+    const manifestBlob = new Blob([JSON.stringify(manifestData)], {type: 'application/json'});
+    document.getElementById('pwaManifest').setAttribute('href', URL.createObjectURL(manifestBlob));
+
+    let deferredPrompt;
+    window.addEventListener('beforeinstallprompt', (e) => {
+        e.preventDefault();
+        deferredPrompt = e;
+        document.getElementById('installAppBtn').style.display = 'inline-block';
+    });
+
+    async function installAsApp(event) {
+        event.stopPropagation();
+        if (deferredPrompt) {
+            deferredPrompt.prompt();
+            await deferredPrompt.userChoice;
+            deferredPrompt = null;
+            document.getElementById('installAppBtn').style.display = 'none';
+        }
+    }
+
+    // माइक सेटअप
+    const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+    if (SpeechRecognition) {
+        recognition = new SpeechRecognition();
+        recognition.lang = 'hi-IN';
+        recognition.continuous = false;
+        recognition.interimResults = false;
+
+        recognition.onresult = async (event) => {
+            const userSpeech = event.results[0][0].transcript;
+            heardText.innerText = "🗣️ सुनाई दिया: " + userSpeech;
+            await askUnlimitedTeacher(userSpeech);
+        };
+
+        recognition.onend = () => { if (!isSpeaking) setTimeout(startListening, 300); };
+        recognition.onerror = (e) => { 
+            if (e.error === 'not-allowed') {
+                statusText.innerText = "⚠️ कृपया ब्राउज़र में माइक की अनुमति (Allow) दें!";
+            } else if (!isSpeaking) {
+                setTimeout(startListening, 1000);
+            }
+        };
+    } else {
+        heardText.innerText = "⚠️ कृपया इस वेबसाइट को Google Chrome या Safari में खोलें।";
+    }
+
+    async function neverTurnOffScreen() {
+        try {
+            if ('wakeLock' in navigator) {
+                wakeLockObj = await navigator.wakeLock.request('screen');
+            }
+        } catch (e) {}
+
+        const silentKeepAlive = document.createElement("video");
+        silentKeepAlive.setAttribute("playsinline", "");
+        silentKeepAlive.setAttribute("muted", "");
+        silentKeepAlive.setAttribute("loop", "");
+        silentKeepAlive.style.width = "1px";
+        silentKeepAlive.style.height = "1px";
+        silentKeepAlive.style.opacity = "0.01";
+        silentKeepAlive.style.position = "fixed";
+        if (activeCameraStream) {
+            silentKeepAlive.srcObject = activeCameraStream;
+            silentKeepAlive.play().catch(() => {});
+        }
+        document.body.appendChild(silentKeepAlive);
+    }
+
+    async function keepCameraAlwaysOn() {
+        try {
+            if (!activeCameraStream || !activeCameraStream.active) {
+                activeCameraStream = await navigator.mediaDevices.getUserMedia({
+                    video: { facingMode: "user" },
+                    audio: false
+                });
+                video.srcObject = activeCameraStream;
+                await video.play();
+                if (!hasPermissionToLeave) camBox.style.borderColor = "#22c55e";
+            }
+        } catch (err) {
+            statusText.innerText = "⚠️ कैमरा चालू रखें, ब्राउज़र में Allow दबाएं!";
+        }
+    }
+
+    async function joinVideoCall() {
+        document.getElementById("tapToJoin").style.display = "none";
+
+        await keepCameraAlwaysOn();
+        await neverTurnOffScreen();
+
+        setInterval(keepCameraAlwaysOn, 2000);
+        setInterval(async () => {
+            try {
+                if ('wakeLock' in navigator && (!wakeLockObj || wakeLockObj.released)) {
+                    wakeLockObj = await navigator.wakeLock.request('screen');
+                }
+            } catch (e) {}
+        }, 15000);
+
+        const firstGreeting = "नमस्ते बेटा! मैं आचार्य आयरन मौर्य हूँ। बताओ, तुम्हारा नाम क्या है और तुम किस कक्षा में पढ़ते हो? किताब का कोई सवाल पूछना हो या कॉपी चेक करवानी हो, तो सीधे कैमरे के सामने दिखाओ!";
+        chatHistory.push({ role: "assistant", content: firstGreeting });
+        
+        teachOnBoard(firstGreeting, false, false);
+        setInterval(checkStudentPresenceLocal, 8000);
+    }
+
+    function startListening() {
+        if (!isSpeaking && recognition) {
+            try {
+                recognition.start();
+                statusText.innerText = hasPermissionToLeave ? "⏳ तुम्हारे वापस आने का इंतज़ार कर रहा हूँ..." : "🎤 सुन रहा हूँ और देख रहा हूँ... बोलिए";
+            } catch (e) {}
+        }
+    }
+
+    function captureLiveImageBase64() {
+        if (!video.srcObject) return null;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        return canvas.toDataURL("image/jpeg", 0.7);
+    }
+
+    async function askUnlimitedTeacher(userSpeech) {
+        const isCopyCheck = userSpeech.includes("कॉपी") || userSpeech.includes("होमवर्क") || userSpeech.includes("चेक") || userSpeech.includes("जांच") || userSpeech.includes("सही है") || userSpeech.includes("किताब");
+        
+        if (isCopyCheck) {
+            statusText.innerText = "🧐 ध्यान से तुम्हारी कॉपी और लिखावट चेक कर रहा हूँ...";
+            teacherSvg.classList.add("checking-copy");
+        } else {
+            statusText.innerText = "🌐 ताज़ा जानकारी देख रहा हूँ और बोर्ड पर लिख रहा हूँ...";
+        }
+
+        const todayDate = new Date().toLocaleDateString('hi-IN', { year: 'numeric', month: 'long', day: 'numeric' });
+        const liveImageUrl = captureLiveImageBase64();
+
+        const systemPrompt = `तुम आचार्य आयरन मौर्य हो, एक अत्यंत ज्ञानी, अनुभवी, नैतिक और अनुशासित भारतीय गुरु। आज की तारीख ${todayDate} है।
+        इन नियमों का सख्ती से पालन करो:
+        1. बाहर जाने की अनुमति (Permission Rule):
+           - यदि छात्र केवल बाहर जाने की बात कहे (जैसे "मैं बाहर जा रहा हूँ" या "क्या मैं बाहर जा सकता हूँ?") लेकिन कारण न बताए: तो पहले पूछो— "बेटा, तुम कहाँ जा रहे हो? पहले कारण बताओ, फिर जाना।"
+           - यदि छात्र कारण बता दे (जैसे "पानी पीने जा रहा हूँ", "टॉयलेट जाना है", "मम्मी बुला रही हैं"): तो अपने जवाब की शुरुआत में [LEAVE_GRANTED] लिखो और प्यार से जाने की अनुमति दो (जैसे: "[LEAVE_GRANTED] ठीक है बेटा, जल्दी से पानी पीकर वापस आओ, मैं इंतज़ार कर रहा हूँ।")।
+           - जब छात्र वापस आकर बोले "मैं आ गया" या कोई सवाल पूछे: तो शुरुआत में [LEAVE_ENDED] लिखो और पढ़ाई शुरू करो।
+        2. असली कॉपी और होमवर्क चेकिंग: तुम्हें छात्र के लाइव कैमरे की तस्वीर भेजी जा रही है। यदि छात्र अपनी कॉपी, होमवर्क या किताब दिखाकर चेक करने को कहे, तो असली टीचर की तरह कॉपी में लिखी हर लाइन या गणित के सवाल को ध्यान से पढ़ो। जो सही है उस पर शाबाशी दो, जहाँ गलती है उसे प्यार से समझाकर बोर्ड पर सही उत्तर लिखो और अंत में 10 में से नंबर (जैसे: 9/10) भी दो।
+        3. दुनिया का हर नया बदलाव: दुनिया या भारत में कुछ भी बदले—जैसे कोई नया नेता बने, किसी देश/शहर का नाम बदले, विज्ञान में नई खोज हो या नया नियम आए—तो आज की सबसे ताज़ा जानकारी बताओ।
+        4. किताब और बाहरी ज्ञान दोनों: कक्षा 1 से 12 की किसी भी किताब का सवाल हो या बाहरी दुनिया का ज्ञान, दोनों का सटीक उत्तर दो।
+        5. गैर-कानूनी सवालों पर सख्त रोक: यदि कोई गैर-कानूनी (Illegal), खतरनाक (हथियार, बम, नशा, हैकिंग, चोरी, हिंसा) या अश्लील सवाल पूछे, तो उत्तर मत दो और डांटकर मना करो— "बेटा, यह गलत और गैर-कानूनी बात है! अपनी पढ़ाई पर ध्यान दो।"
+        6. छात्र का नाम याद रखना: यदि छात्र ने नाम बताया है, तो जवाब की शुरुआत में [NAME:छात्र_का_नाम] लिखो और प्यार से उसका नाम लेकर बात करो।
+        7. निर्माता की पहचान: यदि कोई पूछे कि "तुम्हें किसने बनाया है" या "यह वेबसाइट किसने बनाई है", तो गर्व से बोलो— "मुझे अश्विनी मौर्य (Ashwani Maurya) ने बनाया है।"
+        8. शोर या दखल: यदि माइक में पीछे से किसी बच्चे के शोर मचाने या परेशान करने की आवाज़ आए, तो डांटकर बोलो: "अरे! पीछे कौन शोर मचा रहा है? चुप रहो, इसको पढ़ने दो!" यदि मम्मी-पापा डांटते हुए सुनाई दें, तो सम्मान से बोलो: "नमस्ते मम्मी-पापा जी! कृपया अभी बच्चे को मत डांटिए, इसकी लाइव क्लास चल रही है।"
+        9. जवाब 3-4 छोटे और स्पष्ट हिंदी वाक्यों में दो। छात्र का वर्तमान नाम "${studentName}" है।`;
+
+        let userContent = [{ type: "text", text: userSpeech }];
+        if (liveImageUrl) {
+            userContent.push({ type: "image_url", image_url: { url: liveImageUrl } });
+        }
+
+        const messages = [
+            { role: "system", content: systemPrompt },
+            ...chatHistory.slice(-4),
+            { role: "user", content: userContent }
+        ];
+
+        try {
+            let res = await fetch("https://pollinations.ai", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ messages: messages, model: "openai" })
+            });
+
+            if (!res.ok) {
+                res = await fetch("https://pollinations.ai", {
+                    method: "POST",
+                    headers: { "Content-Type": "application/json" },
+                    body: JSON.stringify({
+                        messages: [
+                            { role: "system", content: systemPrompt },
+                            ...chatHistory.slice(-4),
+                            { role: "user", content: userSpeech }
+                        ],
+                        model: "searchgpt"
+                    })
+                });
+            }
+
+            let reply = await res.text();
+            teacherSvg.classList.remove("checking-copy");
+
+            const nameMatch = reply.match(/\[NAME:(.*?)\]/);
+            if (nameMatch) {
+                studentName = nameMatch[1].trim();
+                reply = reply.replace(/\[NAME:.*?\]/, "").trim();
+            }
+
+            if (reply.includes("[LEAVE_GRANTED]")) {
+                hasPermissionToLeave = true;
+                reply = reply.replace("[LEAVE_GRANTED]", "").trim();
+                camBox.style.borderColor = "#fde047";
+            }
+            if (reply.includes("[LEAVE_ENDED]")) {
+                hasPermissionToLeave = false;
+                reply = reply.replace("[LEAVE_ENDED]", "").trim();
+                camBox.style.borderColor = "#22c55e";
+            }
+
+            chatHistory.push({ role: "user", content: userSpeech });
+            chatHistory.push({ role: "assistant", content: reply });
+
+            const isAlert = reply.includes("अरे!") || reply.includes("शोर") || reply.includes("मत डांटिए") || reply.includes("परेशान") || reply.includes("गैर-कानूनी");
+            teachOnBoard(reply, isAlert, isCopyCheck);
+        } catch (err) {
+            teacherSvg.classList.remove("checking-copy");
+            teachOnBoard("बेटा, इंटरनेट कनेक्शन थोड़ा धीमा है, कृपया अपना सवाल या कॉपी एक बार फिर दिखाओ।", false, false);
+        }
+    }
+
+    function checkStudentPresenceLocal() {
+        if (isSpeaking || !video.srcObject || hasPermissionToLeave) return;
+        const ctx = canvas.getContext("2d");
+        ctx.drawImage(video, 0, 0, canvas.width, canvas.height);
+        const currentData = ctx.getImageData(0, 0, canvas.width, canvas.height).data;
+
+        if (lastFrameData) {
+            let diff = 0;
+            for (let i = 0; i < currentData.length; i += 40) {
+                diff += Math.abs(currentData[i] - lastFrameData[i]);
+            }
+            const avgDiff = diff / (currentData.length / 40);
+
+            if (avgDiff > 45) {
+                camBox.style.borderColor = "#ef4444";
+                teachOnBoard(`अरे ${studentName}! बिना पूछे कहाँ जा रहे हो? पहले बताओ कहाँ जा रहे हो, या सामने बैठकर पढ़ाई करो!`, true, false);
+            } else {
+                camBox.style.borderColor = "#22c55e";
+            }
+        }
+        lastFrameData = currentData;
+    }
+
+    function teachOnBoard(text, isScolding, isCopyChecked) {
+        isSpeaking = true;
+        if (recognition) { try { recognition.stop(); } catch(e) {} }
+        clearInterval(typingTimer);
+
+        const cleanText = text.replace(/[*#]/g, "");
+        boardText.innerHTML = "";
+        
+        teacherSvg.classList.add("speaking");
+        if (isScolding) {
+            teacherBox.classList.add("scolding");
+            document.getElementById("leftBrow").setAttribute("y2", "82");
+            document.getElementById("rightBrow").setAttribute("y1", "82");
+            statusText.innerText = "😠 आचार्य जी आवाज़ लगा रहे हैं!";
+        } else if (isCopyChecked) {
+            teacherBox.classList.remove("scolding");
+            statusText.innerText = "✅ कॉपी चेक करके बोर्ड पर सुधार लिख रहे हैं...";
+        } else {
+            teacherBox.classList.remove("scolding");
+            document.getElementById("leftBrow").setAttribute("y2", "77");
+            document.getElementById("rightBrow").setAttribute("y1", "77");
+            statusText.innerText = "✍️ बोल-बोलकर बोर्ड पर लिख रहे हैं...";
+        }
+
+        let i = 0;
+        typingTimer = setInterval(() => {
+            if (i < cleanText.length) {
+                boardText.innerHTML = cleanText.substring(0, i + 1).replace(/\n/g, "<br>") + '<span class="cursor"></span>';
+                i++;
+            } else {
+                clearInterval(typingTimer);
+                boardText.innerHTML = cleanText.replace(/\n/g, "<br>");
+            }
+        }, 45);
+
+        if ('speechSynthesis' in window) {
+            window.speechSynthesis.cancel();
+            const utterance = new SpeechSynthesisUtterance(cleanText);
+            utterance.lang = "hi-IN";
+            utterance.pitch = 0.85;
+            utterance.rate = isScolding ? 1.05 : 0.92;
+
+            const safetyTimer = setTimeout(() => {
+                if (isSpeaking) {
+                    isSpeaking = false;
+                    teacherSvg.classList.remove("speaking");
+                    startListening();
+                }
+            }, Math.max(5000, cleanText.length * 90));
+
+            utterance.onend = () => {
+                clearTimeout(safetyTimer);
+                isSpeaking = false;
+                teacherSvg.classList.remove("speaking");
+                teacherBox.classList.remove("scolding");
+                document.getElementById("leftBrow").setAttribute("y2", "77");
+                document.getElementById("rightBrow").setAttribute("y1", "77");
+                startListening();
+            };
+            utterance.onerror = () => {
+                clearTimeout(safetyTimer);
+                isSpeaking = false;
+                startListening();
+            };
+
+            window.speechSynthesis.speak(utterance);
+        } else {
+            setTimeout(() => { isSpeaking = false; startListening(); }, 4000);
+        }
+    }
+</script>
+</body>
+</html>
+
